@@ -30,7 +30,7 @@
 
 ## 5. GitHub
 
-- [ ] 5.1 建立 GitHub repo 並 push — 驗證：repo 頁面可見 `openspec/` 與 `paper/`
+- [x] 5.1 建立 GitHub repo 並 push — 驗證：repo 頁面可見 `openspec/` 與 `paper/`
 - [ ] 5.2 填入作者姓名、單位與 email（目前為佔位文字）— 驗證：`main.tex` 不含 `Author Name`
 - [ ] 5.3 決定目標會議並依 CFP 調整頁數與格式 — 驗證：符合 CFP 頁數上限
 - [ ] 5.4 完成後 `openspec archive draft-ieee-conference-paper` — 驗證：`openspec/specs/` 出現四個 capability
