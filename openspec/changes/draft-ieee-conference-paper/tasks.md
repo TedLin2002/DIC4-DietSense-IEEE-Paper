@@ -25,7 +25,7 @@
 
 - [x] 4.1 `.mcp.json`（以環境變數帶入 Project ID 與 token 檔路徑） 與 `docs/overleaf-mcp-setup.md` — 驗證：repo 內無真實 token
 - [x] 4.2 `scripts/make-overleaf-zip.sh` 打包 — 驗證：zip 根目錄含 `main.tex`
-- [ ] 4.3 在 Overleaf 建立專案（上傳 zip 或 Git 匯入），確認編譯成功 — 驗證：PDF ≤ 8 頁、無 undefined reference（**需使用者帳號操作**）
+- [x] 4.3 在 Overleaf 建立專案（上傳 zip 或 Git 匯入），確認編譯成功 — 驗證：PDF ≤ 8 頁、無 undefined reference（**需使用者帳號操作**）
 - [ ] 4.4 填入 Overleaf Project ID 與 Git token，於 Claude Code 中以 MCP `get_sections` 讀取成功 — 驗證：回傳章節清單（**需使用者帳號操作**）
 
 ## 5. GitHub

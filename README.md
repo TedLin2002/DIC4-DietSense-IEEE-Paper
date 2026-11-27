@@ -77,6 +77,7 @@ DIC3 DESIGN.md + docs/  →  proposal.md（為什麼改寫成論文）
 
 ## 狀態
 
+- Overleaf 編譯通過（pdfLaTeX，6 頁，無錯誤）。
 - 論文為**初稿**：作者姓名、單位為佔位文字（`main.tex` 的 `TODO(author)`）。
 - 目標會議未定；投稿前依 CFP 調整頁數與格式。
 - 所有數值（±20% 內 ≥ 75%、比通用 LLM 高 ≥ 15 個百分點、記錄時間 −50%、SUS ≥ 70）皆為 **hypotheses / expected outcomes**，不是實驗結果。
