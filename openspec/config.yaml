@@ -1,0 +1,21 @@
+schema: spec-driven
+
+context: |
+  Language: Traditional Chinese (zh-TW)
+  All OpenSpec artifacts must be written in Traditional Chinese (zh-TW).
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  The paper itself (paper/*.tex) is written in English, following IEEE style.
+
+  Project: DIC4 — 將 DIC3 的 DietSense Proposal 改寫為 IEEE 會議論文初稿（Overleaf），
+  並以 MCP（Model Context Protocol）連接 Overleaf，以 OpenSpec 管理論文撰寫規格，原始碼放在 GitHub。
+  Upstream source of truth: DIC3 repo (DESIGN.md, docs/00–03, docs/references.md)
+    https://github.com/TedLin2002/DIC3-DietSense-Proposal
+  Paper template: IEEEtran (conference mode), two-column, US letter, 6 pages target (max 8 incl. refs).
+  Core rule: 所有數值目標皆為 Expected Outcomes；論文中不得把目標寫成實驗結果。
+  Citation rule: 只引用 DIC3 references.md 中已查證（✅）的文獻；🟡 文獻只能引用書目本身，不得引用未確認的數字。
+
+rules:
+  proposal:
+    - 明確寫出不在範圍內的項目（Out of scope）
+  tasks:
+    - 每個任務需附驗證方式

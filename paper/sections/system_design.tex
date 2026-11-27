@@ -1,0 +1,97 @@
+\section{System Design}
+\label{sec:design}
+
+\subsection{Design Principle}
+DietSense assigns each kind of decision to the component that can make it reliably. The LLM handles what requires language understanding: intent classification, entity extraction into a structured schema, clarification questions, and phrasing of the reply. Deterministic tools handle everything numeric: retrieval, portion conversion, nutrient computation, and energy-requirement estimation. A rule engine, independent of the LLM, makes the final safety decision. Two non-functional requirements follow: (i) the LLM never produces a nutrient value, so every number shown to the user is traceable to a tool call and a database item; and (ii) safety behavior is predictable and testable rather than dependent on model compliance.
+
+\subsection{Architecture}
+Fig.~\ref{fig:arch} shows the eight-module pipeline. \textcircled{\scriptsize 1}~The user types or speaks a meal description. \textcircled{\scriptsize 2}~Input processing applies speech-to-text, normalizes simplified and traditional characters, and classifies intent (\texttt{log\_food}, \texttt{query\_nutrition}, \texttt{analyze}, \texttt{recommend}). \textcircled{\scriptsize 3}~The planner agent extracts food entities (name, portion expression, cooking method, meal slot, time) and decides which tools to call. \textcircled{\scriptsize 4}~Retrieval searches USDA FoodData Central, the Taiwan Food Nutrient Database~\cite{tfda2026tfnd}, and a vector knowledge base of Taiwanese dishes that stores each dish as a list of ingredients with portions and sources, returning ranked candidates with a confidence score~$s$. \textcircled{\scriptsize 5}~The analytics engine computes energy and macronutrient ranges and the user's energy requirement. \textcircled{\scriptsize 6}~Domain knowledge checks the result against dietary guidelines~\cite{hpa2018guide}, macronutrient ranges~\cite{iom2005dri}, and safety rules. \textcircled{\scriptsize 7}~The decision module produces substitution advice or a safe fallback with referral. \textcircled{\scriptsize 8}~The output module renders the reply with ranges, sources, and charts.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{\input{figures/architecture}}
+\caption{DietSense architecture. Blue modules use the LLM; green modules are deterministic tools; orange modules are rules. The dashed path is the bounded clarification loop.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Tool Whitelist}
+The planner can only call the functions in Table~\ref{tab:tools}. Any call outside the whitelist, and any number in the draft reply that does not match a tool result, is rejected; in the latter case the reply is regenerated from a template.
+
+\begin{table}[t]
+\centering
+\caption{Whitelisted tools available to the planner. All are deterministic.}
+\label{tab:tools}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.47\columnwidth}>{\raggedright\arraybackslash}p{0.45\columnwidth}@{}}
+\toprule
+\textbf{Tool} & \textbf{Purpose} \\
+\midrule
+\texttt{search\_food(name, ctx)} & Cross-database candidate search \\
+\texttt{estimate\_portion(desc, id)} & Household measure $\rightarrow$ gram range \\
+\texttt{compute\_nutrition(id, g)} & Energy and macronutrient range \\
+\texttt{compute\_tdee(profile)} & Mifflin--St Jeor $\times$ activity factor \\
+\texttt{log\_meal}, \texttt{get\_daily\_log} & Read and write the meal log \\
+\texttt{check\_safety(log, P, text)} & Rule-based safety decision \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Energy Computation and Uncertainty}
+For a matched food item with energy density $\rho$ (kcal per 100\,g) and portion $g$ grams, energy is
+\begin{equation}
+E = \frac{g \cdot \rho}{100},
+\label{eq:energy}
+\end{equation}
+and a mixed dish is the sum over its ingredients. Because portion is the largest source of error~\cite{poslusna2009misreporting}, the portion table maps each (measure word, food category) pair, such as ``one bowl'' of noodles, to a low, central, and high gram value $(g_\ell, g_c, g_h)$. Applying \eqref{eq:energy} to each yields the range $[E_\ell, E_c, E_h]$ shown to the user. These are heuristic ranges, not calibrated confidence intervals; their empirical coverage is an explicit evaluation target (Section~\ref{sec:eval}). The confidence score combines retrieval similarity and how well the portion expression maps to the table.
+
+Individual requirement is estimated with the Mifflin--St Jeor equation~\cite{mifflin1990ree},
+\begin{equation}
+\mathrm{BMR} = 10W + 6.25H - 5A + \begin{cases} +5 & \text{male} \\ -161 & \text{female} \end{cases}
+\label{eq:msj}
+\end{equation}
+with weight $W$ in kg, height $H$ in cm, and age $A$ in years, and $\mathrm{TDEE} = \mathrm{BMR} \times f_{\text{act}}$. Because body weight responds slowly to intake~\cite{hall2011energy}, TDEE serves as a reference that is recalibrated against the observed seven-day weight trend, not as an exact target.
+
+\subsection{Bounded Clarification Loop}
+When $s < 0.80$ or the portion expression is ambiguous, the planner asks a question. It asks only about the variable that contributes most to the width of the energy range, offers multiple-choice answers, and stops after two turns per entity. If ambiguity remains, the central portion is used and the entry is flagged as low-confidence. This bound trades accuracy for burden and is tested by ablation.
+
+\subsection{Safety Guardrails}
+The rule engine runs before the reply is generated and overrides advice when triggered. Rules cover: (i) very low intake, defined as a central daily intake below 1,200\,kcal for women or 1,500\,kcal for men on three consecutive days, or a daily goal set below these limits; (ii) high-risk language such as extreme fasting, purging, or laxative misuse; and (iii) special populations, namely pregnancy, breastfeeding, minors, chronic disease, or medication use. When a rule fires, restrictive advice stops, the reply becomes supportive, and professional resources are offered. A single low day does not trigger a flag, which limits false alarms. Every reply carries a non-medical disclaimer, and every trigger is logged for evaluation. This layer responds to evidence linking calorie tracking with disordered eating~\cite{simpson2017calorie,levinson2017mfp,wallace2026tracking}.
+
+\subsection{Algorithm}
+Algorithm~\ref{alg:dietsense} summarizes the logging and advisory flow.
+
+\begin{algorithm}[t]
+\caption{DietSense meal logging and advisory}
+\label{alg:dietsense}
+\footnotesize
+\begin{algorithmic}[1]
+\Require query $Q$, profile $P$, daily log $D$
+\Ensure response $R$, updated log $D$
+\State $Q' \gets \textsc{Normalize}(\textsc{STT}(Q))$; $\iota \gets \textsc{ClassifyIntent}(Q')$
+\If{$\iota = \texttt{log\_food}$}
+  \State $F \gets \textsc{ExtractEntities}(Q')$ \Comment{LLM, structured}
+  \ForAll{$f \in F$}
+    \State $(C, s) \gets \textsc{SearchFood}(f)$; $k \gets 0$
+    \While{$(s < 0.80 \lor \textsc{Ambiguous}(f)) \land k < 2$}
+      \State $f \gets f \oplus \textsc{AskUser}(\textsc{Clarify}(f, C))$
+      \State $(C, s) \gets \textsc{SearchFood}(f)$; $k \gets k + 1$
+    \EndWhile
+    \State $(g_\ell, g_c, g_h) \gets \textsc{EstimatePortion}(f, C^*)$
+    \State $\mathbf{E} \gets \textsc{ComputeNutrition}(C^*, g_\ell, g_c, g_h)$
+    \State $D \gets D \cup \{(f, C^*, \mathbf{E}, \textsc{Source}(C^*), s)\}$
+  \EndFor
+\ElsIf{$\iota \in \{\texttt{analyze}, \texttt{recommend}\}$}
+  \State $T \gets \textsc{ComputeTDEE}(P)$; $\Delta \gets \sum_{d \in D} E_c(d) - T$
+  \State $A \gets \textsc{ApplyGuidelines}(D, P, \Delta)$
+\EndIf
+\State $\sigma \gets \textsc{CheckSafety}(D, P, Q')$ \Comment{rule engine}
+\If{$\sigma = \textsc{Danger}$}
+  \State $A \gets \textsc{SafeFallback}(P)$ \Comment{referral}
+\EndIf
+\State $R \gets \textsc{Render}(D, \mathbf{E}, \text{sources}, A)$
+\State \Return $R, D$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Implementation Plan}
+The planned stack is Python with FastAPI, SQLite for the food databases and user log, a Chroma or FAISS vector index for the dish knowledge base, any LLM that supports function calling, and a Streamlit chat front end. Database snapshots are frozen with download dates to keep results reproducible, and health data stays local and is not sent to the LLM with identifying information.

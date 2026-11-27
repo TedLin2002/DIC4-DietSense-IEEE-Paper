@@ -1,0 +1,35 @@
+\section{Evaluation Protocol}
+\label{sec:eval}
+
+Because DietSense is at the design stage, this section specifies the protocol and the hypotheses it will test. No results are reported.
+
+\subsection{Benchmark}
+We will build 500 Traditional Chinese meal descriptions covering night-market snacks, lunch boxes, noodle soups, mixed dishes, beverages, and home cooking. Each reference energy value is computed from Taiwan Food Nutrient Database ingredient compositions and independently reviewed by two annotators, with inter-annotator agreement reported. A separate 50-item development set is used for prompt and threshold tuning, and a safety set mixes ordinary and high-risk utterances.
+
+\subsection{Conditions}
+We compare four conditions: (B1) a general LLM asked directly for energy; (B2) a manual search-and-select workflow in the style of MyFitnessPal; (B3) DietSense without the clarification loop; and (B4) the full DietSense. B3 versus B4 isolates the effect of clarification.
+
+\subsection{Metrics and Hypotheses}
+Table~\ref{tab:eval} lists the metrics. The primary hypothesis (H1) is that B4 achieves at least 75\% of estimates within $\pm$20\% of the reference and at least 15 percentage points more than B1; this target was set relative to the 58--61\% reported for GPT-4 on Taiwanese foods~\cite{hoang2023consistency}. H2 is that clarification (B4 versus B3) reduces absolute error at a cost of no more than two questions per entity. H3 is that logging time is about 50\% lower than in B2.
+
+\subsection{User Study}
+Twenty participants will use DietSense for seven days. We will measure logging completion, drop-out, logging time, and usability with the System Usability Scale (SUS), with a target score of at least 70.
+
+\begin{table}[t]
+\centering
+\caption{Evaluation metrics and pre-registered targets. All targets are hypotheses, not results.}
+\label{tab:eval}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\columnwidth}>{\raggedright\arraybackslash}p{0.42\columnwidth}>{\raggedright\arraybackslash}p{0.28\columnwidth}@{}}
+\toprule
+\textbf{Dimension} & \textbf{Metric} & \textbf{Target} \\
+\midrule
+Accuracy & MAE, MAPE; share within $\pm$10\% and $\pm$20\% & $\ge$75\% within $\pm$20\%; $\ge$+15\,pp vs.\ B1 \\
+Uncertainty & Coverage of reference in $[E_\ell, E_h]$; range width & Reported; tuned on dev set \\
+Efficiency & Seconds and inputs per entry & About $-$50\% vs.\ B2 \\
+Clarification & Questions per entity; error reduction (B4 vs.\ B3) & $\le$2 per entity \\
+Safety & Interception rate; false-alarm rate & Reported on safety set \\
+Usability & SUS; completion and drop-out over 7 days & SUS $\ge$70 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,30 @@
+\section{Introduction}
+\label{sec:intro}
+
+Overweight and obesity continue to rise. The World Health Organization estimates that 2.6 billion adults were overweight in 2024, 940 million of whom were living with obesity, and that adult obesity prevalence has more than doubled since 1990~\cite{who2026obesity}. Forecasts from the Global Burden of Disease study project 3.8 billion overweight or obese adults by 2050~\cite{gbd2025obesity}. In Taiwan, the 2020--2024 National Nutrition and Health Survey found that 51.3\% of adults aged 18 or older were overweight or obese~\cite{hpa2026obesity}. Demand for easier tools is visible in the market: a photo-based calorie app passed 15 million downloads in under two years before it was acquired by MyFitnessPal in 2026~\cite{techcrunch2026calai}.
+
+\subsection{Background}
+Self-monitoring of dietary intake is a core strategy of behavioral weight loss and is consistently associated with weight reduction~\cite{burke2011selfmonitoring}. A follow-up analysis of the SMARTER trial showed that adherence to self-monitoring declines non-linearly over 12 months and that higher adherence predicts a clinically meaningful loss of at least 5\%~\cite{burke2025adherence}. The burden of recording is therefore a first-order problem. LLMs can now interpret colloquial descriptions and call external tools~\cite{yao2023react,schick2023toolformer}, and retrieval-augmented generation (RAG) lets them ground answers in external knowledge~\cite{lewis2020rag}. NutriBench showed that LLMs estimate nutrients from meal descriptions with accuracy close to that of nutritionists and far faster~\cite{hua2025nutribench}, which makes ``speak to log'' technically feasible.
+
+\subsection{Problem}
+We address the question: \emph{how can a user describe a meal in everyday Chinese and receive energy estimates and weight-management guidance that are trustworthy, traceable, and safe?} Four sub-problems follow.
+\begin{enumerate}
+\item \textbf{Logging burden (P1).} Searching items, choosing portions, and decomposing mixed dishes cause users to stop logging~\cite{burke2025adherence}.
+\item \textbf{Portion and self-report error (P2).} About 30\% of respondents under-report energy and intake is underestimated by about 15\% on average~\cite{poslusna2009misreporting}; doubly-labelled-water analyses indicate misreporting above 50\% in national surveys~\cite{bajunaid2025dlw}. Expressions such as ``one bowl'' or ``drank half the soup'' are inherently uncertain.
+\item \textbf{Local-cuisine coverage (P3).} International databases focus on Western ingredients, while Taiwanese night-market snacks, lunch boxes, and noodle soups vary widely in composition.
+\item \textbf{Hallucination and safety (P4).} LLMs hallucinate in 50--82\% of adversarial clinical prompts, with no improvement at temperature zero~\cite{omar2025hallucination}, and their self-reported confidence is systematically overconfident~\cite{xiong2024uncertainty}. Calorie tracking itself is associated with eating-disorder symptoms in some users~\cite{simpson2017calorie,levinson2017mfp}.
+\end{enumerate}
+
+\subsection{Limitations of Existing Approaches}
+Manual trackers have large databases but high burden. Image-based methods cannot see oil, broth, or hidden ingredients; even GPT-4o estimates energy from photos with a mean absolute percentage error of about 36\%~\cite{fridolfsson2025images}. Asking a general LLM directly is fast, but against the Taiwan FDA food composition database only 58--61\% of GPT-4 energy estimates fall within $\pm$20\%, and results change with input language~\cite{hoang2023consistency}. Recent research agents decompose meals and ground them in databases~\cite{coburn2026openknead,jiang2025dietglance,bakar2025snappymeal}, but they target English and Western diets and do not treat safety and uncertainty as first-class goals. No system combines Traditional Chinese conversational input, grounding in Taiwanese data, uncertainty ranges, and safety guardrails.
+
+\subsection{Approach and Contributions}
+DietSense follows one principle: \emph{the LLM understands and coordinates, domain tools retrieve and compute, and rules decide safety.} Our expected contributions are:
+\begin{enumerate}
+\item \textbf{System:} a Traditional Chinese dietary agent built on whitelisted function calling, in which every nutrient value is produced by a deterministic, reproducible tool and carries its source identifier.
+\item \textbf{Data:} a benchmark of 500 annotated Taiwanese meal descriptions with reference energy values, computation sources, and review records, together with an ingredient-composition knowledge base of Taiwanese dishes.
+\item \textbf{Method:} an uncertainty-propagation and clarification strategy that combines a portion lookup table with a confidence score, with an ablation that quantifies the accuracy--burden trade-off of asking.
+\item \textbf{Evaluation:} a multi-dimensional protocol covering accuracy, interval coverage, efficiency, usability, and safety, with comparisons against direct LLM estimation and manual logging.
+\end{enumerate}
+
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:design} presents the system design, Section~\ref{sec:eval} specifies the evaluation protocol, Section~\ref{sec:discussion} discusses limitations, and Section~\ref{sec:conclusion} concludes.

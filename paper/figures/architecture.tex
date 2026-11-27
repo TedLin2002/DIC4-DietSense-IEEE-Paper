@@ -1,0 +1,46 @@
+% DietSense eight-module architecture (TikZ). Included from sections/system_design.tex
+\begin{tikzpicture}[
+  font=\footnotesize,
+  node distance=3.2mm and 4mm,
+  mod/.style={draw, rounded corners=2pt, align=center, minimum width=33mm, minimum height=8.2mm, inner sep=2pt},
+  llm/.style={mod, fill=blue!12, draw=blue!60!black},
+  det/.style={mod, fill=green!12, draw=green!45!black},
+  rule/.style={mod, fill=orange!18, draw=orange!70!black},
+  io/.style={mod, fill=gray!10, draw=gray!60!black},
+  data/.style={draw, cylinder, shape border rotate=90, aspect=0.18, align=center, minimum width=19mm, minimum height=10mm, fill=yellow!12, draw=yellow!50!black, inner sep=1pt, font=\scriptsize},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+]
+% Left column: main pipeline
+\node[io]   (u)  {\textcircled{\scriptsize 1} User / Scenario\\[-1pt]{\scriptsize text or speech}};
+\node[llm, below=of u]  (in) {\textcircled{\scriptsize 2} Input Processing\\[-1pt]{\scriptsize STT, normalization, intent}};
+\node[llm, below=of in] (pl) {\textcircled{\scriptsize 3} Planner Agent (LLM)\\[-1pt]{\scriptsize entities, tool plan, clarification}};
+\node[det, below=of pl] (re) {\textcircled{\scriptsize 4} Data Retrieval\\[-1pt]{\scriptsize candidates + confidence $s$}};
+\node[det, below=of re] (an) {\textcircled{\scriptsize 5} Analytics Engine\\[-1pt]{\scriptsize energy range, TDEE}};
+\node[rule, below=of an] (dk) {\textcircled{\scriptsize 6} Domain Knowledge\\[-1pt]{\scriptsize guidelines, safety rules}};
+\node[rule, below=of dk] (de) {\textcircled{\scriptsize 7} Decision\\[-1pt]{\scriptsize advice or safe fallback}};
+\node[io, below=of de]  (ou) {\textcircled{\scriptsize 8} Output \& Interaction\\[-1pt]{\scriptsize range, source, chart}};
+
+% Right column: data sources
+\node[data, right=7mm of re, yshift=6mm] (usda) {USDA\\FDC};
+\node[data, below=2mm of usda] (tfda) {Taiwan\\TFND};
+\node[data, below=2mm of tfda] (rag) {Dish KB\\(RAG)};
+\node[data, below=2mm of rag] (log) {User\\log};
+
+% Flows
+\draw[arr] (u) -- (in);
+\draw[arr] (in) -- (pl);
+\draw[arr] (pl) -- node[right, font=\scriptsize]{whitelisted calls} (re);
+\draw[arr] (re) -- (an);
+\draw[arr] (an) -- (dk);
+\draw[arr] (dk) -- (de);
+\draw[arr] (de) -- (ou);
+\draw[arr, dashed] (ou.west) -- ++(-3mm,0) |- node[pos=0.25, left, font=\scriptsize, align=right]{clarify\\($k\le2$)} (u.west);
+\foreach \d in {usda,tfda,rag} \draw[arr, gray] (\d.west) -- (re.east);
+\draw[arr, gray] (log.west) -- (an.east);
+
+% Legend
+\node[below=3mm of ou, xshift=6mm, font=\scriptsize, align=left] (leg) {
+  \fcolorbox{blue!60!black}{blue!12}{\rule{0pt}{4pt}\rule{4pt}{0pt}}~LLM\quad
+  \fcolorbox{green!45!black}{green!12}{\rule{0pt}{4pt}\rule{4pt}{0pt}}~deterministic tool\quad
+  \fcolorbox{orange!70!black}{orange!18}{\rule{0pt}{4pt}\rule{4pt}{0pt}}~rule engine};
+\end{tikzpicture}

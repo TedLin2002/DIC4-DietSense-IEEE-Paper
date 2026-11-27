@@ -1,0 +1,40 @@
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Image-Based Food Recognition and Nutrient Estimation}
+Early work treated dietary assessment as image classification. Food-101 introduced 101 classes and 101,000 images~\cite{bossard2014food101}, ChineseFoodNet extended this to 208 Chinese dish categories~\cite{chen2017chinesefoodnet}, and Liu \emph{et al.} recognized 87 Taiwanese dishes with a multi-dish detector~\cite{liu2022multidish}. Nutrition5k moved from recognition to estimation with about 5,000 dishes annotated with depth and ingredient weights~\cite{thames2021nutrition5k}. In Taiwan, a customized multimodal Diabot-GPT-4o raised food recognition on 714 images from 59\% to 74\%~\cite{chen2025diabot}. Images, however, cannot reveal cooking oil, broth, or hidden ingredients, and multimodal LLMs still show an energy MAPE of about 36\% for GPT-4o and 64--110\% for Gemini~\cite{fridolfsson2025images}.
+
+\subsection{Direct LLM Nutrient Estimation}
+Haman \emph{et al.} found that 97\% of ChatGPT energy values fell within $\pm$40\% of USDA references~\cite{haman2024aidietician}, a band too wide for weight management. Most relevant to our setting, Hoang \emph{et al.} used the Taiwan FDA database as reference for 222 foods and found that only 39--47\% of GPT-4 energy estimates fell within $\pm$10\% and 58--61\% within $\pm$20\%, with results depending on whether the prompt was in Traditional Chinese or English~\cite{hoang2023consistency}. NutriBench evaluated 12 LLMs on 11,857 meal descriptions under standard, chain-of-thought, and RAG prompting~\cite{hua2025nutribench}. Fine-tuning on 24-hour dietary recall text reduced energy MAE from 652 to 171--191\,kcal~\cite{carrillo2025recall}. Direct estimates nonetheless remain irreproducible and unsourced, and LLM confidence is poorly calibrated~\cite{xiong2024uncertainty}.
+
+\subsection{Tool-Using Agents and Knowledge Grounding}
+ReAct interleaves reasoning with tool actions and reduces hallucination relative to chain-of-thought alone~\cite{yao2023react}; Toolformer lets models learn to call APIs~\cite{schick2023toolformer}; and RAG conditions generation on retrieved documents~\cite{lewis2020rag}. In the food domain, FoodBase provides a named-entity corpus~\cite{popovski2019foodbase} and FoodKG links recipes, USDA nutrients, and ontologies in a knowledge graph~\cite{haussmann2019foodkg}. Recent nutrition agents adopt these ideas: Open-KNEAD decomposes meals into ingredients mapped to FNDDS codes and improves portion estimation by about 30\% and 53\% over two frontier models~\cite{coburn2026openknead}; DietGlance uses a knowledge-empowered assistant for personalized dietary analysis~\cite{jiang2025dietglance}; and SnappyMeal asks goal-dependent follow-up questions to fill in missing information~\cite{bakar2025snappymeal}. The trend is from end-to-end estimation toward \emph{decomposition, database grounding, and interactive completion}.
+
+\subsection{Nutrition Domain Knowledge}
+Body weight responds slowly to changes in intake, so static rules such as ``3,500\,kcal per pound'' overestimate long-term loss~\cite{hall2011energy}. The Mifflin--St Jeor equation, derived from 498 participants, is the most common resting-energy predictor~\cite{mifflin1990ree}, but responses to the same food differ substantially between individuals~\cite{zeevi2015personalized}. Acceptable macronutrient distribution ranges~\cite{iom2005dri} and Taiwan's daily dietary guidelines~\cite{hpa2018guide} define balance targets. Calorie quantity and food quality are debated: isocaloric fat restriction caused more body-fat loss than carbohydrate restriction over six days~\cite{hall2015fat}, DIETFITS found no significant 12-month difference between healthy low-fat and low-carbohydrate diets~\cite{gardner2018dietfits}, and ultra-processed diets led to about 508\,kcal/day of excess intake~\cite{hall2019ultraprocessed}. Self-monitoring helps~\cite{burke2011selfmonitoring}, but tailored daily feedback alone did not increase weight loss~\cite{burke2022smarter}. Finally, tracking carries psychological risk: among 105 patients with eating disorders, 73.1\% of MyFitnessPal users felt the app contributed to their symptoms~\cite{levinson2017mfp}, and a 2026 review links tracking technology to disordered eating in some populations~\cite{wallace2026tracking}.
+
+\subsection{Research Gap}
+Table~\ref{tab:related} summarizes representative systems. Existing work separately shows that LLMs understand meal descriptions, that agentic decomposition with database grounding outperforms end-to-end estimation, that logging burden limits adherence, and that tracking has psychological risks. None combines Traditional Chinese conversational input, Taiwanese data grounding, explicit uncertainty ranges, and a rule-based safety layer. DietSense targets this gap.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison of representative dietary-assessment approaches (\checkmark: supported; $\circ$: partial; --: not addressed).}
+\label{tab:related}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}l c l c c c c c@{}}
+\toprule
+\textbf{Work} & \textbf{Year} & \textbf{Method} & \textbf{Text/Chat} & \textbf{DB grounding} & \textbf{Clarification} & \textbf{Uncertainty} & \textbf{Safety} \\
+\midrule
+Hoang \emph{et al.}~\cite{hoang2023consistency} & 2023 & GPT-3.5/4 direct, Taiwan FDA reference & \checkmark & -- & -- & -- & -- \\
+Fridolfsson \emph{et al.}~\cite{fridolfsson2025images} & 2025 & Multimodal LLMs on food images & -- & -- & -- & -- & -- \\
+Chen \emph{et al.}~\cite{chen2025diabot} & 2025 & Customized Diabot-GPT-4o, Taiwan & -- & $\circ$ & -- & -- & -- \\
+NutriBench~\cite{hua2025nutribench} & 2025 & 12 LLMs, CoT and RAG prompting & \checkmark & $\circ$ & -- & -- & -- \\
+Carrillo-Larco~\cite{carrillo2025recall} & 2025 & PEFT on 24-h recall text & \checkmark & -- & -- & -- & -- \\
+DietGlance~\cite{jiang2025dietglance} & 2025 & Knowledge-empowered assistant (RAG) & \checkmark & \checkmark & -- & -- & -- \\
+SnappyMeal~\cite{bakar2025snappymeal} & 2025 & Multimodal logging, goal-based follow-ups & \checkmark & $\circ$ & \checkmark & -- & -- \\
+Open-KNEAD~\cite{coburn2026openknead} & 2026 & Agentic decomposition to FNDDS codes & \checkmark & \checkmark & -- & -- & -- \\
+\midrule
+\textbf{DietSense (ours)} & -- & LLM orchestration + deterministic tools + rules & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table*}

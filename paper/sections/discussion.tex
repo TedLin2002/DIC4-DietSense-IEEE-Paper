@@ -1,0 +1,10 @@
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\textbf{Why separate responsibilities.} Grounding every value in a tool call makes errors diagnosable: a wrong estimate can be traced to a retrieval mismatch, a portion-table entry, or a database value, each of which can be fixed and re-tested. This is consistent with the gains reported for agentic decomposition over end-to-end estimation~\cite{coburn2026openknead}. The cost is coverage: when no database item matches, DietSense asks the user for manual input rather than guessing.
+
+\textbf{Quantity versus quality.} Energy is the primary indicator because body weight is governed mainly by energy balance, but evidence on diet composition~\cite{hall2015fat,gardner2018dietfits} and on ultra-processed food~\cite{hall2019ultraprocessed} suggests that quality affects whether a deficit can be sustained. DietSense therefore reports macronutrient shares and prefers ``swap'' suggestions over ``eat less''.
+
+\textbf{Limitations.} (i) Text cannot reveal the true portion, so the error floor depends on how well users describe their meals. (ii) Recipes for Taiwanese dishes vary across vendors, especially in oil, so the reference values themselves are uncertain. (iii) A 500-item benchmark and a 20-person, seven-day study only establish feasibility, not long-term effectiveness. (iv) The system does not provide medical diagnosis; special populations are always referred to professionals. (v) Self-report remains imperfect, although it is still informative when used appropriately~\cite{subar2015selfreport}.
+
+\textbf{Future work.} Combining photos with text descriptions could narrow portion ranges, and recalibrating TDEE from observed weight trends could personalize targets further.
